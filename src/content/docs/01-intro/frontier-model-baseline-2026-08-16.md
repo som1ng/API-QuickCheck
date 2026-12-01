@@ -3,7 +3,7 @@ title: 2026 前沿模型基线清单
 category: intro
 categoryTitle: 简介
 order: 2
-subtitle: 截止 2026-11-28，用于 API 审计的官方模型目标与原生 API 基线；支持自动与手动定时同步。
+subtitle: 截止 2026-12-01，用于 API 审计的官方模型目标与原生 API 基线；支持自动与手动定时同步。
 ---
 
 ## 1. 2026 前沿纯血旗舰基线总览
@@ -50,7 +50,6 @@ subtitle: 截止 2026-11-28，用于 API 审计的官方模型目标与原生 AP
 | OpenAI | `openai/gpt-5.2` | 前沿检测发现 (Auto-Discovered) | Responses |
 | OpenAI | `openai/gpt-5.1-codex-max` | 前沿检测发现 (Auto-Discovered) | Responses |
 | OpenAI | `openai/gpt-5.1` | 前沿检测发现 (Auto-Discovered) | Responses |
-| OpenAI | `openai/gpt-5-image-mini` | 前沿检测发现 (Auto-Discovered) | Responses |
 | OpenAI | `openai/gpt-5-image` | 前沿检测发现 (Auto-Discovered) | Responses |
 | OpenAI | `openai/gpt-5-pro` | 前沿检测发现 (Auto-Discovered) | Responses |
 | OpenAI | `openai/gpt-5` | 前沿检测发现 (Auto-Discovered) | Responses |

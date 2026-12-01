@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-28",
-  "totalModels": 42,
+  "updatedAt": "2026-12-01",
+  "totalModels": 41,
   "models": [
     {
       "provider": "OpenAI",
@@ -343,15 +343,6 @@
       "surface": "Responses",
       "contextLength": 400000,
       "notes": "GPT-5.1 is the latest frontier-grade model in the GPT-5 series, offering stronge"
-    },
-    {
-      "provider": "OpenAI",
-      "modelId": "openai/gpt-5-image-mini",
-      "name": "OpenAI: GPT-5 Image Mini",
-      "tier": "前沿检测发现 (Auto-Discovered)",
-      "surface": "Responses",
-      "contextLength": 400000,
-      "notes": "GPT-5 Image Mini combines OpenAI's advanced language capabilities, powered by [G"
     },
     {
       "provider": "OpenAI",
