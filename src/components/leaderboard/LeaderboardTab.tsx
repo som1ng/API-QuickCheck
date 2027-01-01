@@ -24,9 +24,9 @@ import {
   Sparkles,
   ArrowRight,
   Layers,
-  Clock,
+  Languages,
   TrendingUp,
-  CheckCircle,
+  Briefcase,
   Terminal,
 } from 'lucide-react';
 
@@ -57,11 +57,11 @@ export const LeaderboardTab: React.FC = () => {
   const [selectedCreator, setSelectedCreator] = useState<string>('all');
 
   // AA Table Sorting
-  const [aaSortKey, setAaSortKey] = useState<AaSortKey>('intelligence');
+  const [aaSortKey, setAaSortKey] = useState<AaSortKey>('intelligenceIndex');
   const [aaSortDir, setAaSortDir] = useState<SortDirection>('desc');
 
   // Arena Table Sorting
-  const [arenaSortKey, setArenaSortKey] = useState<ArenaSortKey>('netImprovement');
+  const [arenaSortKey, setArenaSortKey] = useState<ArenaSortKey>('indexScore');
   const [arenaSortDir, setArenaSortDir] = useState<SortDirection>('desc');
 
   // Dynamic Sliding Indicator: Dual Board Switcher
@@ -129,13 +129,13 @@ export const LeaderboardTab: React.FC = () => {
   const arenaSnapshot = useMemo(() => getArenaAgentsSnapshot(), []);
 
   // 亮点卡：直接从快照数据计算榜首，避免硬编码数字与表格脱节
-  function topBy<T>(rows: T[], get: (r: T) => number | null | undefined, dir: 'max' | 'min'): T | null {
+  function topBy<T>(rows: T[], get: (r: T) => number | null | undefined): T | null {
     let best: T | null = null;
     let bestVal: number | null = null;
     for (const r of rows) {
       const v = get(r);
       if (v === null || v === undefined) continue;
-      if (bestVal === null || (dir === 'max' ? v > bestVal : v < bestVal)) {
+      if (bestVal === null || v > bestVal) {
         bestVal = v;
         best = r;
       }
@@ -144,31 +144,31 @@ export const LeaderboardTab: React.FC = () => {
   }
 
   const aaHighlightCards = useMemo(() => {
-    const intelligence = topBy(aaSnapshot.rows, (r) => r.intelligenceIndex, 'max');
-    const speed = topBy(aaSnapshot.rows, (r) => r.medianTokensPerSec, 'max');
-    const latency = topBy(aaSnapshot.rows, (r) => r.latencyFirstChunkSec, 'min');
-    const context = topBy(aaSnapshot.rows, (r) => r.contextWindow, 'max');
+    const intelligence = topBy(aaSnapshot.rows, (r) => r.intelligenceIndex);
+    const coding = topBy(aaSnapshot.rows, (r) => r.codingAgentIndex);
+    const multilingual = topBy(aaSnapshot.rows, (r) => r.multilingualIndex);
+    const context = topBy(aaSnapshot.rows, (r) => r.contextWindow);
     return [
       {
         icon: Brain,
         tone: 'text-[#cc785c]',
-        title: '智力最强',
+        title: '智力指数最高',
         model: intelligence?.name ?? '--',
         detail: intelligence?.intelligenceIndex != null ? `智力指数 ${intelligence.intelligenceIndex}` : '--',
       },
       {
         icon: Zap,
         tone: 'text-[#5db872]',
-        title: '生成最快',
-        model: speed?.name ?? '--',
-        detail: speed?.medianTokensPerSec != null ? `${speed.medianTokensPerSec.toLocaleString()} tokens/s` : '--',
+        title: '编程智能体榜首',
+        model: coding?.name ?? '--',
+        detail: coding?.codingAgentIndex != null ? `指数 ${coding.codingAgentIndex}` : '--',
       },
       {
-        icon: Clock,
+        icon: Languages,
         tone: 'text-[#5db8a6]',
-        title: '首字最快',
-        model: latency?.name ?? '--',
-        detail: latency?.latencyFirstChunkSec != null ? `TTFT ${latency.latencyFirstChunkSec.toFixed(2)}s` : '--',
+        title: '多语言指数最高',
+        model: multilingual?.name ?? '--',
+        detail: multilingual?.multilingualIndex != null ? `多语言指数 ${multilingual.multilingualIndex}` : '--',
       },
       {
         icon: Layers,
@@ -181,40 +181,17 @@ export const LeaderboardTab: React.FC = () => {
   }, [aaSnapshot]);
 
   const arenaHighlightCards = useMemo(() => {
-    const net = topBy(arenaSnapshot.rows, (r) => r.netImprovementPct, 'max');
-    const confirmed = topBy(arenaSnapshot.rows, (r) => r.confirmedSuccessPct, 'max');
-    const praise = topBy(arenaSnapshot.rows, (r) => r.praiseVsComplaintPct, 'max');
-    const recovery = topBy(arenaSnapshot.rows, (r) => r.bashRecoveryPct, 'max');
-    return [
-      {
-        icon: TrendingUp,
-        tone: 'text-[#5db872]',
-        title: '净提升最高',
-        model: net?.name ?? '--',
-        detail: net?.netImprovementPct != null ? `+${net.netImprovementPct.toFixed(2)}% 净提升` : '--',
-      },
-      {
-        icon: CheckCircle,
-        tone: 'text-[#5db8a6]',
-        title: '完工确认最多',
-        model: confirmed?.name ?? '--',
-        detail: confirmed?.confirmedSuccessPct != null ? `${confirmed.confirmedSuccessPct.toFixed(2)}% 确认完工` : '--',
-      },
-      {
-        icon: Bot,
-        tone: 'text-[#e8a55a]',
-        title: '好评最多',
-        model: praise?.name ?? '--',
-        detail: praise?.praiseVsComplaintPct != null ? `${praise.praiseVsComplaintPct.toFixed(2)}% 好评比` : '--',
-      },
-      {
-        icon: Terminal,
-        tone: 'text-[#cc785c]',
-        title: '报错恢复最快',
-        model: recovery?.name ?? '--',
-        detail: recovery?.bashRecoveryPct != null ? `${recovery.bashRecoveryPct.toFixed(2)}% 恢复率` : '--',
-      },
-    ];
+    const metrics = [
+      { key: 'indexScore', title: '综合指数', icon: TrendingUp, tone: 'text-[#5db872]' },
+      { key: 'codingIndex', title: '编程指数', icon: Terminal, tone: 'text-[#5db8a6]' },
+      { key: 'workIndex', title: '工作指数', icon: Briefcase, tone: 'text-[#e8a55a]' },
+      { key: 'chatIndex', title: '对话指数', icon: Bot, tone: 'text-[#cc785c]' },
+    ] as const;
+    return metrics.map(({ key, title, icon, tone }) => {
+      const best = topBy(arenaSnapshot.rows, row => row[key]);
+      const value = best?.[key];
+      return { icon, tone, title: `${title}最高`, model: best?.name ?? '--', detail: value != null ? `${Math.round(value)} 分` : '--' };
+    });
   }, [arenaSnapshot]);
 
   const highlightCards = activeBoard === 'aa' ? aaHighlightCards : arenaHighlightCards;
@@ -245,7 +222,7 @@ export const LeaderboardTab: React.FC = () => {
       setAaSortDir(aaSortDir === 'asc' ? 'desc' : 'asc');
     } else {
       setAaSortKey(key);
-      setAaSortDir(key === 'cost' || key === 'latency' || key === 'totalResponse' || key === 'rank' ? 'asc' : 'desc');
+      setAaSortDir(key === 'inputPerMillionUsd' || key === 'outputPerMillionUsd' || key === 'rank' ? 'asc' : 'desc');
     }
   };
 
@@ -254,7 +231,7 @@ export const LeaderboardTab: React.FC = () => {
       setArenaSortDir(arenaSortDir === 'asc' ? 'desc' : 'asc');
     } else {
       setArenaSortKey(key);
-      setArenaSortDir(key === 'cost' || key === 'toolHallucination' || key === 'rank' ? 'asc' : 'desc');
+      setArenaSortDir(key === 'costPerTaskP50Usd' || key === 'rank' ? 'asc' : 'desc');
     }
   };
 
@@ -284,11 +261,15 @@ export const LeaderboardTab: React.FC = () => {
             </div>
 
             <p className="text-xs sm:text-sm text-[#9c9689] max-w-3xl leading-relaxed">
-              两份榜单，两种视角：<strong className="text-[#d4cebe] font-medium">Artificial Analysis</strong> 用标准化基准测试给模型打分（智力、速度、成本）；{' '}
-              <strong className="text-[#d4cebe] font-medium">Arena (LMArena)</strong> 汇总真实用户的盲测会话，统计 Agent 实际干活时的完工率、纠错与工具使用表现。数据为定期快照，指标含义见各列标题。
+              <strong className="text-[#d4cebe] font-medium">Artificial Analysis</strong> 各项指数取同一模型在不同配置下的最高分，按智力指数在收录范围内排名。缺少智力指数的模型只展示已有分项。模型目录、上下文和价格来自{' '}
+              <a href="https://openrouter.ai/rankings" className="underline" target="_blank" rel="noreferrer">OpenRouter</a>。
             </p>
-            <p className="text-[11px] sm:text-xs font-mono text-[#6c6a64]">
-              数据快照 · AA 更新于 {aaSnapshot.asOf ?? aaSnapshot.fetchedAt.slice(0, 10)}（{aaSnapshot.rowCount} 行） · Arena 更新于 {arenaSnapshot.asOf ?? arenaSnapshot.fetchedAt.slice(0, 10)}（{arenaSnapshot.rowCount} 行） · 每 3 天自动同步
+            <p className="text-xs sm:text-sm text-[#9c9689] max-w-3xl leading-relaxed">
+              <a className="underline" href={arenaSnapshot.sourceUrl} target="_blank" rel="noreferrer">Arena 官方数据集</a> 按模型合并总榜、分类指数和单任务用量中位数，遵循{' '}
+              <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>。缺失指标用“—”表示。
+            </p>
+            <p className="text-[11px] sm:text-xs font-mono text-[#9c9689]">
+              AA 采集于 {aaSnapshot.asOf}（{aaSnapshot.rowCount} 款，{aaSnapshot.rows.filter(row => row.rank != null).length} 款有智力指数） · Arena 发布于 {arenaSnapshot.asOf}（{arenaSnapshot.rowCount} 款） · 每 3 天自动同步
             </p>
           </div>
 
@@ -417,7 +398,7 @@ export const LeaderboardTab: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索模型名称、厂商、版本（如 claude-opus, gpt-5, kimi, deepseek, 1M 等）..."
+              placeholder="搜索模型名称、厂商或版本…"
               className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-[#23211e] border border-[#2e2b27] focus:border-[#cc785c] text-sm text-[#faf9f5] placeholder-[#9c9689]/60 focus:outline-none transition"
             />
             {searchQuery && (

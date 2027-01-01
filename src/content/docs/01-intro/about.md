@@ -13,7 +13,7 @@ subtitle: 专为开发者与企业打造的开源、无状态、高透明度的 
 与市面上打着评测旗号、满屏植入中转站返利推广（Affiliate Ads）与充值排名的商业站点不同，**API-QuickCheck 始终坚守 “Just a Tool” 的纯粹工具本性**：
 
 * **零商业广告**：拒绝任何中转站返利推广、拒绝充值买榜，保持绝对的极客纯粹与客观中立；
-* **全球权威前沿自动化聚合**：我们不重复造轮子去搞复杂的主观算分体系，而是通过自动化聚合引擎，实时爬取并同步全球公认最权威的三大源头（**LMSYS Chatbot Arena、Artificial Analysis、OpenRouter**）的最新排行与技术参数；
+* **大模型天梯榜** 定期同步 Artificial Analysis 和 Arena 的公开指标。页面分别标明模型目录的采集日期和 Arena 的数据发布日期。
 * **查榜与实测毫秒级联动**：用户在榜单上查阅最新模型特性的同时，可一键将目标模型载入本地工作台，直接对所用的第三方 API 接口发起真实质量审计与防伪对抗。
 
 ---
@@ -23,27 +23,27 @@ subtitle: 专为开发者与企业打造的开源、无状态、高透明度的 
 ```mermaid
 graph TD
   subgraph Aggregation ["全球权威数据源 (Automated Aggregation)"]
-    A["LMSYS Chatbot Arena<br/>(人类真实偏好 Elo 标杆)"]
-    B["Artificial Analysis<br/>(独立速度/成本/质量索引)"]
-    C["OpenRouter API<br/>(真实开发者生产调用量与热度)"]
+    A["Arena 官方数据集<br/>(Agent 总榜与分类指数)"]
+    B["Artificial Analysis<br/>(智力、编程智能体、多语言与开放程度指数)"]
+    C["OpenRouter Models API<br/>(模型目录、上下文与词元价格)"]
   end
 
   subgraph Toolchain ["API-QuickCheck (Just a Tool)"]
-    D["全球 AI 前沿情报天梯榜<br/>(实时动态同步 · 零广告纯净呈现)"]
+    D["大模型天梯榜<br/>(定期校验两份快照)"]
     E["AI API 深度质量审计引擎<br/>(协议保真 / 沙箱断言 / 流式测速)"]
   end
 
   A --> D
-  B --> D
+  B --> C
   C --> D
   D -->|"一键填入实测"| E
 ```
 
-### 1. 全球前沿 AI 榜单自动化动态聚合
-* **LMSYS Chatbot Arena (lmarena.ai)**：跟踪全球公认的人类真实盲测 Elo 战力评分；
-* **Artificial Analysis (artificialanalysis.ai)**：同步权威的独立速度（TPS）、首字延迟（TTFT）、百万 Token 官方定价与上下文窗口；
-* **OpenRouter Models API**：实时捕获全球开发者真实调用量与生产级模型热度趋势；
-* **极简无广告呈现**：打破传统榜单分散、更新不同步、界面臃肿的痛点，在一个清爽的极客界面中一览无余。
+### 1. 大模型天梯榜
+
+* **模型榜** 通过 [OpenRouter 模型目录](https://openrouter.ai/docs/api_reference/models) 展示 [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) 的指数。每个指数取该模型在不同配置下的最高分。相同模型的批处理等路由合并为一项。榜内名次只按智力指数计算，缺少该指数的模型仍可查看其他分项。输入和输出价格以每百万词元的美元数列示。
+* **Agent 榜** 采用 [Arena 官方数据集](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)，按模型和机构合并同一发布日期的综合、编程、工作和对话指数，以及单任务费用与输出词元中位数。数据遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+* **更新时间** 以页面上的采集日期和发布日期为准。两份数据均通过校验后才更新，校验失败时保留原快照。
 
 ### 2. 从“黑盒猜真伪”到“全景多维质量审计”
 面对任何中转站或私有网关，提供四大维度的深度差分体检：

@@ -20,6 +20,14 @@ interface AaModelsTableProps {
   onTestModel: (modelName: string) => void;
 }
 
+const columns = [
+  { key: 'codingAgentIndex', label: '编程智能体指数' },
+  { key: 'multilingualIndex', label: '多语言指数' },
+  { key: 'opennessIndex', label: '开放程度指数' },
+  { key: 'inputPerMillionUsd', label: '输入 ($/百万词元)' },
+  { key: 'outputPerMillionUsd', label: '输出 ($/百万词元)' },
+] as const;
+
 export const AaModelsTable: React.FC<AaModelsTableProps> = ({
   rows,
   sortKey,
@@ -85,7 +93,7 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
   };
 
   const formatContext = (ctx: number | null): string => {
-    if (!ctx) return '--';
+    if (!ctx) return '—';
     if (ctx >= 1000000) return `${(ctx / 1000000).toFixed(ctx % 1000000 === 0 ? 0 : 2)}M`;
     if (ctx >= 1000) return `${(ctx / 1000).toFixed(0)}k`;
     return `${ctx}`;
@@ -107,71 +115,44 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
                 </div>
               </th>
 
-              <th className="py-3.5 px-4 min-w-[220px] whitespace-nowrap font-medium sticky left-[70px] z-30 bg-[#23211e] border-r border-[#2e2b27] shadow-[4px_0_12px_rgba(0,0,0,0.4)]">
+              <th className="py-3.5 px-4 min-w-[220px] whitespace-nowrap font-medium md:sticky md:left-[70px] z-30 bg-[#23211e] border-r border-[#2e2b27] shadow-[4px_0_12px_rgba(0,0,0,0.4)]">
                 <span>模型与开发厂商</span>
               </th>
 
               <th
-                onClick={() => onSort('intelligence')}
+                onClick={() => onSort('intelligenceIndex')}
                 className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group min-w-[140px] whitespace-nowrap font-medium"
               >
                 <div className="flex items-center gap-1.5">
                   <span>综合智力指数</span>
-                  {renderSortIcon('intelligence')}
+                  {renderSortIcon('intelligenceIndex')}
                 </div>
               </th>
 
-              <th
-                onClick={() => onSort('speed')}
-                className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group min-w-[130px] whitespace-nowrap font-medium"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>输出速度 (t/s)</span>
-                  {renderSortIcon('speed')}
-                </div>
-              </th>
+              {columns.map(({ key, label }) => (
+                <th
+                  key={key}
+                  onClick={() => onSort(key)}
+                  className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group whitespace-nowrap font-medium"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span>{label}</span>
+                    {renderSortIcon(key)}
+                  </div>
+                </th>
+              ))}
 
               <th
-                onClick={() => onSort('latency')}
-                className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group min-w-[130px] whitespace-nowrap font-medium"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>首字延迟 (TTFT)</span>
-                  {renderSortIcon('latency')}
-                </div>
-              </th>
-
-              <th
-                onClick={() => onSort('totalResponse')}
-                className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group min-w-[130px] whitespace-nowrap font-medium"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>总响应耗时</span>
-                  {renderSortIcon('totalResponse')}
-                </div>
-              </th>
-
-              <th
-                onClick={() => onSort('cost')}
-                className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group min-w-[130px] whitespace-nowrap font-medium"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>单任务成本</span>
-                  {renderSortIcon('cost')}
-                </div>
-              </th>
-
-              <th
-                onClick={() => onSort('context')}
+                onClick={() => onSort('contextWindow')}
                 className="py-3.5 px-4 cursor-pointer hover:text-[#faf9f5] transition group min-w-[120px] whitespace-nowrap font-medium"
               >
                 <div className="flex items-center gap-1.5">
                   <span>上下文窗口</span>
-                  {renderSortIcon('context')}
+                  {renderSortIcon('contextWindow')}
                 </div>
               </th>
 
-              <th className="py-3.5 px-4 text-center min-w-[150px] whitespace-nowrap font-medium sticky right-0 z-20 bg-[#23211e]">
+              <th className="py-3.5 px-4 text-center min-w-[150px] whitespace-nowrap font-medium md:sticky md:right-0 z-20 bg-[#23211e]">
                 <span>操作</span>
               </th>
             </tr>
@@ -180,7 +161,7 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
           <tbody className="divide-y divide-[#2e2b27] font-mono text-xs">
             {displayedRows.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-[#9c9689] text-sm font-sans">
+                <td colSpan={5 + columns.length} className="py-12 text-center text-[#9c9689] text-sm font-sans">
                   未找到匹配的模型，请尝试调整筛选条件或搜索关键词
                 </td>
               </tr>
@@ -192,7 +173,7 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
 
                 return (
                   <tr
-                    key={`${row.rank}-${row.name}`}
+                    key={row.slug}
                     className="hover:bg-[#23211e]/60 transition duration-150 group"
                   >
                     <td className="py-3.5 px-4 text-center font-mono whitespace-nowrap sticky left-0 z-10 bg-[#1b1a18] group-hover:bg-[#23211e] transition-colors">
@@ -209,39 +190,15 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
                           3
                         </span>
                       ) : (
-                        <span className="text-[#9c9689]">{row.rank}</span>
+                        <span className="text-[#9c9689]">{row.rank ?? '—'}</span>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap sticky left-[70px] z-10 bg-[#1b1a18] group-hover:bg-[#23211e] border-r border-[#2e2b27] shadow-[4px_0_12px_rgba(0,0,0,0.4)] transition-colors">
+                    <td className="py-3.5 px-4 whitespace-nowrap md:sticky md:left-[70px] z-10 bg-[#1b1a18] group-hover:bg-[#23211e] border-r border-[#2e2b27] shadow-[4px_0_12px_rgba(0,0,0,0.4)] transition-colors">
                       <div className="flex items-center gap-3">
-                        {(() => {
-                          const logoKey = resolveProviderLogoKey(row.creator);
-                          if (logoKey !== 'custom') {
-                            return (
-                              <div className="w-6 h-6 rounded-md bg-[#23211e] flex items-center justify-center shrink-0 border border-[#2e2b27] overflow-hidden">
-                                <ProviderIcon providerId={logoKey} size={16} />
-                              </div>
-                            );
-                          }
-                          if (row.creatorLogo) {
-                            return (
-                              <img
-                                src={row.creatorLogo}
-                                alt={row.creator}
-                                className="w-6 h-6 rounded-md object-contain shrink-0 bg-[#23211e] p-0.5 border border-[#2e2b27]"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).style.display = 'none';
-                                }}
-                              />
-                            );
-                          }
-                          return (
-                            <div className="w-6 h-6 rounded-md bg-[#23211e] flex items-center justify-center shrink-0 border border-[#2e2b27]">
-                              <ProviderIcon providerId="custom" size={16} />
-                            </div>
-                          );
-                        })()}
+                        <div className="w-6 h-6 rounded-md bg-[#23211e] flex items-center justify-center shrink-0 border border-[#2e2b27] overflow-hidden">
+                          <ProviderIcon providerId={resolveProviderLogoKey(row.creator)} size={16} />
+                        </div>
 
                         <div className="flex flex-col">
                           <span className="text-[#faf9f5] font-medium text-sm font-sans tracking-tight group-hover:text-[#cc785c] transition-colors">
@@ -259,11 +216,6 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
                         <div className="flex flex-col gap-1.5 min-w-[110px]">
                           <span className="font-mono font-medium text-[#faf9f5] text-sm leading-none">
                             {row.intelligenceIndex}
-                            {row.estimated && (
-                              <span className="text-[#cc785c] ml-0.5" title="官方预估基准分值">
-                                *
-                              </span>
-                            )}
                             <span className="text-[#9c9689] text-xs font-normal ml-1">/ 100</span>
                           </span>
                           <div
@@ -277,57 +229,15 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <span className="text-[#9c9689]">--</span>
+                        <span className="text-[#9c9689]">—</span>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 font-mono whitespace-nowrap">
-                      {row.medianTokensPerSec !== null ? (
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs border ${
-                            row.medianTokensPerSec >= 100
-                              ? 'bg-[#5db872]/10 text-[#5db872] border-[#5db872]/30'
-                              : row.medianTokensPerSec >= 60
-                              ? 'bg-[#5db8a6]/10 text-[#5db8a6] border-[#5db8a6]/30'
-                              : 'bg-[#23211e] text-[#d4cebe] border-[#2e2b27]'
-                          }`}
-                        >
-                          {row.medianTokensPerSec} t/s
-                        </span>
-                      ) : (
-                        <span className="text-[#9c9689]">--</span>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-mono text-xs whitespace-nowrap">
-                      {row.latencyFirstChunkSec !== null ? (
-                        <span className="text-[#d4cebe]">
-                          {row.latencyFirstChunkSec.toFixed(2)}s
-                        </span>
-                      ) : (
-                        <span className="text-[#9c9689]">--</span>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-mono text-xs whitespace-nowrap">
-                      {row.totalResponseSec !== null ? (
-                        <span className="text-[#e8a55a]">
-                          {row.totalResponseSec.toFixed(2)}s
-                        </span>
-                      ) : (
-                        <span className="text-[#9c9689]">--</span>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-mono text-xs whitespace-nowrap">
-                      {row.costPerTaskUsd !== null ? (
-                        <span className="text-[#5db872]">
-                          ${row.costPerTaskUsd.toFixed(2)}
-                        </span>
-                      ) : (
-                        <span className="text-[#9c9689]">--</span>
-                      )}
-                    </td>
+                    {columns.map(({ key }) => (
+                      <td key={key} className="py-3.5 px-4 font-mono text-xs whitespace-nowrap text-[#d4cebe]">
+                        {row[key] ?? '—'}
+                      </td>
+                    ))}
 
                     <td className="py-3.5 px-4 font-mono text-xs whitespace-nowrap">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#23211e] text-[#d4cebe] border border-[#2e2b27]">
@@ -335,7 +245,7 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap sticky right-0 z-10 bg-[#1b1a18] group-hover:bg-[#23211e] transition-colors">
+                    <td className="py-3.5 px-4 text-center whitespace-nowrap md:sticky md:right-0 z-10 bg-[#1b1a18] group-hover:bg-[#23211e] transition-colors">
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
@@ -353,7 +263,7 @@ export const AaModelsTable: React.FC<AaModelsTableProps> = ({
                             target="_blank"
                             rel="noreferrer"
                             className="p-1.5 rounded-lg bg-[#23211e] hover:bg-[#2e2b27] text-[#9c9689] hover:text-[#faf9f5] border border-[#2e2b27] transition cursor-pointer"
-                            title="查看官方模型主页"
+                            title="在 OpenRouter 查看模型"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
