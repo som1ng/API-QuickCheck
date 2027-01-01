@@ -25,25 +25,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Firecrawl CLI
-        run: npm install -g firecrawl-cli@latest
+      - name: Test leaderboard ingestion
+        run: npm test
 
-      - name: Scrape leaderboards (JS-rendered pages)
-        env:
-          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
-        run: |
-          mkdir -p .firecrawl
-          firecrawl scrape "https://artificialanalysis.ai/leaderboards/models" -o .firecrawl/aa-models.md
-          firecrawl scrape "https://arena.ai/leaderboard/agent" -o .firecrawl/arena-agent.md
-
-      - name: Parse and validate snapshots
+      - name: Fetch public data and validate both snapshots
         run: npm run sync:leaderboards
 
       - name: Commit and Push Changes if Snapshot Updated
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "github-actions[bot]"
-          git add src/content/leaderboards/
+          git add -- src/content/leaderboards/aa-models.json src/content/leaderboards/arena-agents.json
           if git diff --staged --quiet; then
             echo "No leaderboard changes detected."
           else

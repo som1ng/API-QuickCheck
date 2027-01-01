@@ -3,24 +3,23 @@ import arenaSnapshotRaw from '../../content/leaderboards/arena-agents.json';
 import { AaModelRow, ArenaAgentRow, LeaderboardSnapshot } from '../../types/leaderboard';
 
 export type AaSortKey =
-  | 'intelligence'
-  | 'speed'
-  | 'latency'
-  | 'totalResponse'
-  | 'cost'
-  | 'context'
+  | 'intelligenceIndex'
+  | 'codingAgentIndex'
+  | 'multilingualIndex'
+  | 'opennessIndex'
+  | 'inputPerMillionUsd'
+  | 'outputPerMillionUsd'
+  | 'contextWindow'
   | 'rank';
 
 export type ArenaSortKey =
-  | 'netImprovement'
-  | 'confirmedSuccess'
-  | 'praiseVsComplaint'
-  | 'steerability'
-  | 'bashRecovery'
-  | 'toolHallucination'
+  | 'indexScore'
+  | 'codingIndex'
+  | 'chatIndex'
+  | 'workIndex'
   | 'sessions'
-  | 'cost'
-  | 'outputTokens'
+  | 'costPerTaskP50Usd'
+  | 'outputTokensP50'
   | 'rank';
 
 export type SortDirection = 'asc' | 'desc';
@@ -54,11 +53,12 @@ export function filterAndSortAaModels(
     result = result.filter((row) => {
       const rowCreator = row.creator.toLowerCase();
       if (creatorLower === 'xai' || creatorLower === 'spacexai') {
-        return rowCreator.includes('xai') || rowCreator.includes('spacexai') || rowCreator.includes('x.ai');
+        return rowCreator.includes('spacexsi') || rowCreator.includes('xai') || rowCreator.includes('spacexai') || rowCreator.includes('x.ai');
       }
       if (creatorLower === 'z.ai' || creatorLower === 'zai' || creatorLower === 'z ai') {
         return rowCreator.includes('z ai') || rowCreator.includes('z.ai') || rowCreator.includes('zai');
       }
+      if (creatorLower === 'alibaba' && rowCreator === 'qwen') return true;
       return rowCreator.includes(creatorLower);
     });
   }
@@ -76,40 +76,8 @@ export function filterAndSortAaModels(
 
   // 3. Sort
   result.sort((a, b) => {
-    let valA: number | null = null;
-    let valB: number | null = null;
-
-    switch (sortKey) {
-      case 'intelligence':
-        valA = a.intelligenceIndex;
-        valB = b.intelligenceIndex;
-        break;
-      case 'speed':
-        valA = a.medianTokensPerSec;
-        valB = b.medianTokensPerSec;
-        break;
-      case 'latency':
-        valA = a.latencyFirstChunkSec;
-        valB = b.latencyFirstChunkSec;
-        break;
-      case 'totalResponse':
-        valA = a.totalResponseSec;
-        valB = b.totalResponseSec;
-        break;
-      case 'cost':
-        valA = a.costPerTaskUsd;
-        valB = b.costPerTaskUsd;
-        break;
-      case 'context':
-        valA = a.contextWindow;
-        valB = b.contextWindow;
-        break;
-      case 'rank':
-        valA = a.rank;
-        valB = b.rank;
-        break;
-    }
-
+    const valA = a[sortKey];
+    const valB = b[sortKey];
     if (valA === null && valB === null) return 0;
     if (valA === null) return 1;
     if (valB === null) return -1;
@@ -160,52 +128,8 @@ export function filterAndSortArenaAgents(
 
   // 3. Sort
   result.sort((a, b) => {
-    let valA: number | null = null;
-    let valB: number | null = null;
-
-    switch (sortKey) {
-      case 'netImprovement':
-        valA = a.netImprovementPct;
-        valB = b.netImprovementPct;
-        break;
-      case 'confirmedSuccess':
-        valA = a.confirmedSuccessPct;
-        valB = b.confirmedSuccessPct;
-        break;
-      case 'praiseVsComplaint':
-        valA = a.praiseVsComplaintPct;
-        valB = b.praiseVsComplaintPct;
-        break;
-      case 'steerability':
-        valA = a.steerabilityPct;
-        valB = b.steerabilityPct;
-        break;
-      case 'bashRecovery':
-        valA = a.bashRecoveryPct;
-        valB = b.bashRecoveryPct;
-        break;
-      case 'toolHallucination':
-        valA = a.toolHallucinationPct;
-        valB = b.toolHallucinationPct;
-        break;
-      case 'sessions':
-        valA = a.sessions;
-        valB = b.sessions;
-        break;
-      case 'cost':
-        valA = a.costPerTaskP50Usd;
-        valB = b.costPerTaskP50Usd;
-        break;
-      case 'outputTokens':
-        valA = a.outputTokensP50 ?? null;
-        valB = b.outputTokensP50 ?? null;
-        break;
-      case 'rank':
-        valA = a.rank;
-        valB = b.rank;
-        break;
-    }
-
+    const valA = a[sortKey];
+    const valB = b[sortKey];
     if (valA === null && valB === null) return 0;
     if (valA === null) return 1;
     if (valB === null) return -1;
@@ -307,7 +231,7 @@ export function resolveProviderLogoKey(creatorOrLab: string): string {
   if (c.includes('openai') || c.includes('chatgpt')) return 'openai';
   if (c.includes('google') || c.includes('gemini')) return 'google';
   if (c.includes('deepseek')) return 'deepseek';
-  if (c.includes('spacexai') || c.includes('xai') || c.includes('x.ai') || c.includes('grok')) return 'xai';
+  if (c.includes('spacexsi') || c.includes('spacexai') || c.includes('xai') || c.includes('x.ai') || c.includes('grok')) return 'xai';
   if (c.includes('kimi') || c.includes('moonshot')) return 'kimi';
   if (c.includes('alibaba') || c.includes('qwen') || c.includes('aliyun') || c.includes('tongyi')) return 'qwen';
   if (c.includes('z ai') || c.includes('z.ai') || c.includes('zai') || c.includes('zhipu') || c.includes('glm') || c.includes('智谱')) return 'zhipu';

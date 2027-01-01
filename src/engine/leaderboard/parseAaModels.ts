@@ -1,123 +1,62 @@
-import { AaModelRow } from '../../types/leaderboard';
+import type { AaModelRow } from '../../types/leaderboard';
+import { metric, positiveInteger, record, requiredText } from './fields';
 
-export function parseAaModels(markdown: string): AaModelRow[] {
-  const rows: AaModelRow[] = [];
-  const lines = markdown.split('\n').map((l) => l.trim()).filter(Boolean);
+function pricePerMillion(value: unknown): number | null {
+  // OpenRouter quotes USD per token. A dynamic router's "-1" is not a price.
+  if (value == null || value === '-1') return null;
+  if (typeof value !== 'string' || !/^\d+(?:\.\d+)?$/.test(value)) {
+    throw new Error('Invalid OpenRouter price');
+  }
+  return metric(Number((Number(value) * 1e6).toFixed(6)), 'OpenRouter price');
+}
 
-  let rankCounter = 1;
+export function parseAaModels(models: unknown[]): AaModelRow[] {
+  const bySlug = new Map<string, AaModelRow>();
+  for (const item of models) {
+    const model = record(item);
+    if (model.benchmarks == null) continue;
+    const raw = record(model.benchmarks).artificial_analysis;
+    if (raw == null) continue;
+    const scores = record(raw);
+    const indices = {
+      intelligenceIndex: metric(scores.intelligence_index, 'intelligence_index', 100),
+      codingAgentIndex: metric(scores.coding_agent_index, 'coding_agent_index', 100),
+      multilingualIndex: metric(scores.multilingual_index, 'multilingual_index', 100),
+      opennessIndex: metric(scores.openness_index, 'openness_index', 100),
+    };
+    if (Object.values(indices).every((score) => score === null)) continue;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line.startsWith('|') || line.includes('---')) continue;
-
-    const values = line.split('|').map((v) => v.trim()).slice(1, -1);
-    if (values.length < 8) continue;
-
-    const nameRaw = values[0] || '';
-    // Skip header lines
-    if (
-      !nameRaw ||
-      nameRaw.toLowerCase() === 'model' ||
-      nameRaw.toLowerCase() === 'features' ||
-      values[1]?.toLowerCase() === 'features' ||
-      values[1]?.toLowerCase() === 'context window'
-    ) {
-      continue;
-    }
-
-    const name = cleanText(nameRaw);
-    const contextWindow = parseContext(values[1] || '');
-
-    // Creator & Logo
-    const { creator, creatorLogo } = parseCreator(values[2] || '');
-
-    // Intelligence Index
-    const intelStr = values[3] || '';
-    let intelligenceIndex: number | null = null;
-    let estimated = false;
-    if (intelStr && intelStr !== '--' && intelStr !== '—' && intelStr !== 'N/A') {
-      if (intelStr.endsWith('*')) {
-        estimated = true;
-        intelligenceIndex = parseFloat(intelStr.slice(0, -1).trim()) || null;
-      } else {
-        intelligenceIndex = parseFloat(intelStr.trim()) || null;
-      }
-    }
-
-    // Cost per task USD
-    const cost = parseNumeric(values[4]);
-
-    // Speed Tokens/s
-    const medianTokensPerSec = parseNumeric(values[5]);
-
-    // Latency first chunk (s)
-    const latencyFirstChunkSec = parseNumeric(values[6]);
-
-    // Total response (s)
-    const totalResponseSec = parseNumeric(values[7]);
-
-    // Further Analysis URLs
-    const analysisRaw = values[8] || '';
-    const modelUrlMatch = analysisRaw.match(/\[Model\]\((https?:\/\/[^\s)]+)\)/i);
-    const providersUrlMatch = analysisRaw.match(/\[Providers\]\((https?:\/\/[^\s)]+)\)/i);
-    const modelUrl = modelUrlMatch ? modelUrlMatch[1] : undefined;
-    const providersUrl = providersUrlMatch ? providersUrlMatch[1] : undefined;
-
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-    rows.push({
-      rank: rankCounter++,
+    const slug = requiredText(model.canonical_slug, 'canonical_slug');
+    const id = requiredText(model.id, 'id');
+    if (!/^[\w-][\w.-]*\/[\w-][\w.:-]*$/.test(id)) throw new Error('Invalid OpenRouter model id');
+    // Batch, free and TEE routes often share one checkpoint. Prefer its base route.
+    if (bySlug.has(slug) && id.includes(':')) continue;
+    const display = requiredText(model.name, 'name');
+    const separator = display.indexOf(': ');
+    const creator = separator > 0 ? display.slice(0, separator) : id.split('/')[0];
+    const name = separator > 0 ? display.slice(separator + 2).trim() : display;
+    const pricing = record(model.pricing ?? {});
+    bySlug.set(slug, {
+      rank: null,
       name,
       slug,
       creator,
-      creatorLogo,
-      intelligenceIndex,
-      estimated,
-      costPerTaskUsd: cost,
-      medianTokensPerSec,
-      latencyFirstChunkSec,
-      totalResponseSec,
-      contextWindow,
-      modelUrl,
-      providersUrl,
+      ...indices,
+      inputPerMillionUsd: pricePerMillion(pricing.prompt),
+      outputPerMillionUsd: pricePerMillion(pricing.completion),
+      contextWindow: model.context_length == null ? null : positiveInteger(model.context_length, 'context_length'),
+      modelUrl: `https://openrouter.ai/${id}`,
     });
   }
 
+  const rows = [...bySlug.values()].sort((a, b) =>
+    (b.intelligenceIndex ?? -1) - (a.intelligenceIndex ?? -1) || a.slug.localeCompare(b.slug)
+  );
+  rows.forEach((row, i) => {
+    if (row.intelligenceIndex !== null) {
+      const previous = rows[i - 1];
+      row.rank = previous?.intelligenceIndex === row.intelligenceIndex ? previous.rank : i + 1;
+    }
+  });
   return rows;
-}
-
-function cleanText(text: string): string {
-  return text.replace(/\*\*/g, '').replace(/<[^>]+>/g, ' ').trim();
-}
-
-function parseCreator(raw: string): { creator: string; creatorLogo?: string } {
-  if (!raw) return { creator: 'Unknown' };
-  const imgMatch = raw.match(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)\s*(.*)/);
-  if (imgMatch) {
-    const alt = imgMatch[1]?.trim();
-    const url = imgMatch[2]?.trim();
-    const rest = imgMatch[3]?.trim();
-    const name = rest || alt || 'Unknown';
-    return { creator: name, creatorLogo: url };
-  }
-  return { creator: cleanText(raw) || 'Unknown' };
-}
-
-function parseNumeric(raw?: string): number | null {
-  if (!raw || raw === '--' || raw === '—' || raw === 'N/A') return null;
-  const cleaned = raw.replace(/[$,s\s]/g, '').trim();
-  const val = parseFloat(cleaned);
-  return isNaN(val) ? null : val;
-}
-
-export function parseContext(contextStr: string): number | null {
-  if (!contextStr || contextStr === '—' || contextStr === '--' || contextStr === 'N/A') return null;
-  const match = contextStr.match(/([\d.]+)\s*([MK]?)/i);
-  if (!match) return null;
-  let num = parseFloat(match[1]);
-  if (isNaN(num)) return null;
-  const unit = match[2]?.toUpperCase();
-  if (unit === 'K') num *= 1000;
-  if (unit === 'M') num *= 1000000;
-  return Math.round(num);
 }
